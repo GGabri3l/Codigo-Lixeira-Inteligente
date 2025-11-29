@@ -1,0 +1,121 @@
+.header-logo {
+    width: 150px; 
+    height: auto;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: "cera_problack", sans-serif;
+    background-color: #f2f2f2;
+    overflow-x: hidden;
+}
+
+.top-header {
+     width: 100%;
+    background-color: #016d8b; 
+    padding: 10px 20px; 
+    display: flex;
+    justify-content: space-between; 
+    align-items: center; 
+}
+
+.header-icons-group {
+    display: flex;
+    gap: 15px; 
+    padding-right: 30px;
+}
+
+
+.header-icon {
+    width: 35px;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    
+}
+
+.header-icon:hover {
+    transform: scale(1.15);
+    opacity: 0.8;
+}
+
+.titulo {
+    text-align: center;
+    font-size: 28px;
+    margin-top: 20px;
+    color: #004d63;
+}
+
+.pesquisa-icon {
+    width: 25px;
+}
+
+#divBusca{
+  background-color:#d0d0d0;
+  border-radius:15px;
+  width:300px;
+  justify-content: center;
+    margin:20px auto;
+}
+
+#txtBusca{
+  float:left;
+  background-color:transparent;
+  padding-left:5px;
+  font-style:italic;
+  font-size:18px;
+  height:32px;
+  width:260px;
+}
+
+#mapa {
+    width: 90%;
+    height: 500px;
+    margin: 20px auto;
+    background-image: url("mapa_rj.png"); 
+    background-size: cover;
+    background-position: center;
+    border-radius: 18px;
+    position: relative;
+    box-shadow: 0px 0px 20px rgba(0,0,0,0.15);
+}
+
+.lixeira {
+    width: 48px;
+    position: absolute;
+    transition: 0.1s;
+}
+
+@keyframes vibrar {
+    0% { transform: translate(0,0); }
+    25% { transform: translate(2px, -2px); }
+    50% { transform: translate(-2px, 2px); }
+    75% { transform: translate(2px, 2px); }
+}
+
+.vibrar {
+    animation: vibrar 0.2s infinite;
+}
+
+@media (max-width: 600px) {
+
+    .titulo {
+        font-size: 22px;
+    }
+
+    #mapa {
+        height: 350px;
+    }
+
+    .lixeira {
+        width: 35px;
+    }
+
+    .header-icon {
+        width: 28px;
+    }
+
+    .top-header {
+        gap: 18px;
+    }
+}

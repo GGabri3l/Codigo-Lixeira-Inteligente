@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lixeiras RJ - Alerta</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Biblioteca MQTT.js para conexão via WebSockets -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+
+<body>
+     <header class="top-header">
+        <img class="header-logo" src="Logo.png" alt="Logo">
+        <div class="header-icons-group">
+            <img class="header-icon" src="home.png" alt="Home">
+            <img class="header-icon" src="perfil.png" alt="Perfil">
+            <img class="header-icon" src="maps.png" alt="Mapa">
+        </div>
+    </header>
+
+    <h1 class="titulo">Centro - RJ</h1>
+
+    <div id="divBusca">
+        <input type="text" id="txtBusca" placeholder="Buscar Lixeira..."/>
+        <img class = "pesquisa-icon"src="pesquisar.png" id="btnBusca" alt="Buscar"/>
+    </div>
+
+    <div id="mapa">
+        <img id="lixeiraPrincipal" class="lixeira" src="lixeira.png" style="left:40%; top:45%;">
+
+        <img class="lixeira" src="lixeira.png" style="left:37%; top:5%;">
+        <img class="lixeira" src="lixeira.png" style="left:65%; top:38%;">
+        <img class="lixeira" src="lixeira.png" style="left:35%; top:80%;">
+    </div>
+
+    <script>
+        const lixeiraPrincipal = document.getElementById("lixeiraPrincipal");
+        const MQTT_BROKER = "wss://broker.hivemq.com:8884/mqtt"; //Broker público HiveMQ via WebSockets
+        const MQTT_TOPIC = "lixeira/alerta/principal"; //Tópico único para o alerta
+
+        //Conecta ao Broker MQTT
+        const client = mqtt.connect(MQTT_BROKER);
+
+        client.on("connect", function () {
+            console.log("Conectado ao Broker MQTT!");
+            //Assina o tópico
+            client.subscribe(MQTT_TOPIC, function (err) {
+                if (!err) {
+                    console.log("Assinado ao tópico: " + MQTT_TOPIC);
+                }
+            });
+        });
+
+        //Recebe a mensagem do ESP32
+        client.on("message", function (topic, message) {
+            //A mensagem deve ser "cheia"
+            if (topic === MQTT_TOPIC && message.toString() === "cheia") {
+                console.log("Alerta MQTT recebido: " + message.toString());
+                
+                //Inicia a vibração e troca a imagem
+                lixeiraPrincipal.classList.add("vibrar");
+                lixeiraPrincipal.src = "lixeiraCheia.png";
+            }
+        });
+
+        //Ação ao clicar na lixeira principal
+        lixeiraPrincipal.onclick = () => {
+            
+            lixeiraPrincipal.classList.remove("vibrar");
+            lixeiraPrincipal.src = "lixeira.png";
+
+            alert("Lixeira P1 - Viaduto Eng. Noronha - Nível de lixo: Crítico");
+        };
+        
+        // Adiciona clique para as outras lixeiras 
+        document.querySelectorAll(".lixeira:not(#lixeiraPrincipal)").forEach((lixeira, index) => {
+            lixeira.onclick = () => {
+                const info = [
+                    "Lixeira P2 - Rua Visconde de Morais - Nível de lixo: 75%",
+                    "Lixeira P3 - Rua Álvaro Chaves - Nível de lixo: 50%",
+                    "Lixeira P4 - Rua Pinheiro Machado - Nível de lixo: 25%"
+                ];
+                alert(info[index]);
+            };
+        });
+    </script>
+
+</body>
+
+</html>
