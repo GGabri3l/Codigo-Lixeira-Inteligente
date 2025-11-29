@@ -1,141 +1,74 @@
-Como rodar o aplicativo
------------------------
+PROJETO LIXEIRA INTELIGENTE (MQTT) - GUIA DE EXECUÇÃO
 
-0- Conectar ESP32 e computador na mesma rede e substituir o IP no codigo do ESP
+Guia para rodar o projeto de Lixeira Inteligente, que utiliza um ESP32 e um Broker MQTT público para comunicação em tempo real com uma interface web local.
 
-1- Baixar NodeJs
+-------------------------------------------------------------------
+PARTE 1: CONFIGURAÇÃO DO ESP32
+-------------------------------------------------------------------
 
-2- Achar o local da pasta: cd C:\Users\user\Desktop\Lixeira (no meu caso)
+### 1.1. Dependências Necessárias
 
-3- Inicie o servidor e deixar o terminal aberto: node server.js (caso precise apagar .js presentes (menos server.js)) comando: node server.js
+Para compilar e rodar o código do ESP32, você precisa das seguintes bibliotecas no seu ambiente de desenvolvimento (ex: Arduino IDE):
 
-4- abrir um segundo terminal, achando o local da pasta novamente ("2")
+*    Biblioteca: `PubSubClient`
+    *   Como Instalar: No Arduino IDE, vá em `Sketch` > `Incluir Biblioteca` > `Gerenciar Bibliotecas...` e pesquise por `PubSubClient` (autor: Nick O'Leary).
 
-5- Execute o camando curl no segundo terminal: curl -X POST -H "Content-Type: application/json" -d "{}" http://localhost:3000/alert
+### 1.2. Variáveis a Serem Alteradas no Código do ESP32
+
+Abra o arquivo `esp32_mqtt_code_att.ino` e altere as seguintes linhas com suas informações de rede:
+
+ `const char* ssid` | O nome da sua rede Wi-Fi (SSID). 
+ `const char* password` | A senha da sua rede Wi-Fi. 
+
+OBS: O código já está configurado para usar o Broker MQTT público `broker.hivemq.com` e o tópico `lixeira/alerta/principal`. Não altere essas configurações, a menos que deseje usar outro broker.
+
+### 1.3. Execução do ESP32
+
+1.  Conecte o ESP32 ao computador.
+2.  Faça o upload do código `esp32_mqtt_code.ino` para a placa.
+3.  Abra o Monitor Serial para acompanhar a conexão Wi-Fi e a publicação de alertas MQTT.
 
 
 
+-------------------------------------------------------------------
+PARTE 2: CONFIGURAÇÃO DO FRONTEND (NAVEGADOR)
+-------------------------------------------------------------------
 
+### 2.1. Dependências Necessárias
 
-#include <WiFi.h>
-#include <HTTPClient.h>
+O frontend é composto por arquivos HTML, CSS e JavaScript. Para que o navegador possa se conectar ao Broker MQTT, o arquivo `index.html` deve ser servido por um servidor web local.
 
-// -----------------------------------------------------------------
-// 1. CONFIGURAÇÕES DE REDE E SERVIDOR (ALTERE AQUI)
-// -----------------------------------------------------------------
-const char* ssid = "SEU_WIFI_SSID";
-const char* password = "SUA_SENHA_WIFI";
+*   Software Necessário: Python
+    *   O Python é usado para iniciar um servidor web simples, o que é necessário para que o navegador permita a conexão WebSocket com o Broker MQTT externo.
 
-// Endereço IP do computador rodando o servidor Node.js
-// ATENÇÃO: Substitua por um IP real da sua rede local (ex: 192.168.1.100)
-const char* serverHost = "192.168.1.100"; 
-const int serverPort = 3000;
-const char* serverEndpoint = "/alert";
-// -----------------------------------------------------------------
+### 2.2. Comandos a Serem Executados no CMD (ou Terminal)
 
-#define TRIG_PIN 14
-#define ECHO_PIN 27
-#define LED_PIN 13
-
-// Variável de controle para evitar múltiplos alertas
-bool alertaEnviado = false;
-
-// Função para conectar ao Wi-Fi
-void connectToWiFi() {
-  Serial.print("Conectando a ");
-  Serial.println(ssid);
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print(".");
-  }
-  Serial.println("");
-  Serial.println("WiFi conectado!");
-  Serial.print("IP address: ");
-  Serial.println(WiFi.localIP());
-}
-
-// Função para enviar o alerta HTTP POST para o servidor Node.js
-void sendAlertToServer() {
-  if (WiFi.status() == WL_CONNECTED) {
-    HTTPClient http;
+1.  Navegue até a pasta do Frontend:
+    Abra o Prompt de Comando (CMD) ou PowerShell e use o comando `cd` para ir até a pasta que contém o `index.html` (a pasta `app/`):
+       bash
+    cd C:\caminho\para\sua\pasta\Lixeira\app
     
-    String serverUrl = "http://" + String(serverHost ) + ":" + String(serverPort) + String(serverEndpoint);
-    
-    Serial.print("Enviando alerta para: ");
-    Serial.println(serverUrl);
 
-    http.begin(serverUrl );
-    http.addHeader("Content-Type", "application/json" );
+2.  Inicie o Servidor Web Local:
+    Execute o seguinte comando para iniciar um servidor web simples na porta 8000:
+    ```bash
+    python -m http.server 8000
+    ```
+    *Se o comando `python` não funcionar, tente `python3 -m http.server 8000`.*
 
-    // O corpo da requisição é vazio, conforme ajustamos no server.js
-    int httpResponseCode = http.POST("{}" ); 
+3.  Acesse a Aplicação:
+    Abra seu navegador e acesse o endereço:
+    ```
+    http://localhost:8000
+    ```
 
-    if (httpResponseCode > 0 ) {
-      Serial.print("HTTP Response code: ");
-      Serial.println(httpResponseCode );
-    } else {
-      Serial.print("Erro ao enviar POST: ");
-      Serial.println(httpResponseCode );
-    }
 
-    http.end( );
-  } else {
-    Serial.println("WiFi desconectado. Não foi possível enviar o alerta.");
-  }
-}
 
-float medirDistancia() {
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
+-------------------------------------------------------------------
+PARTE 3: TESTE DE FUNCIONAMENTO
+-------------------------------------------------------------------
 
-  long duracao = pulseIn(ECHO_PIN, HIGH, 30000); // timeout 30 ms
-  if (duracao == 0) return 999.0; // sem eco
-
-  float distancia = duracao * 0.034 / 2.0; // calcula cm
-  return distancia;
-}
-
-void setup() {
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-  pinMode(LED_PIN, OUTPUT);
-  Serial.begin(115200);
-  
-  // Conecta ao Wi-Fi no início
-  connectToWiFi();
-}
-
-void loop() {
-  float dist = medirDistancia();
-
-  Serial.print("Distancia: ");
-  Serial.print(dist);
-  Serial.println(" cm");
-
-  float limiteCheio = 10.0;
-
-  if (dist <= limiteCheio) {
-    digitalWrite(LED_PIN, HIGH);
-    
-    // Se o limite foi atingido e o alerta ainda não foi enviado
-    if (!alertaEnviado) {
-      sendAlertToServer();
-      alertaEnviado = true; // Marca como enviado para não enviar repetidamente
-    }
-    
-  } else {
-    digitalWrite(LED_PIN, LOW);
-    
-    // Se a lixeira não está mais cheia, reseta a flag do alerta
-    if (alertaEnviado) {
-      alertaEnviado = false;
-    }
-  }
-
-  delay(500);
-}
-
+1.  **Verifique a Conexão:** Abra o console do navegador (F12) e verifique se a mensagem `Conectado ao Broker MQTT!` aparece.
+2.  **Acione o Alerta:** Coloque um objeto a 10 cm ou menos do sensor ultrassônico conectado ao ESP32.
+3.  **Confirme a Ação:** A lixeira principal no seu navegador deve começar a vibrar e a imagem deve mudar para `lixeiraCheia.png`.
+4.  **Parar o Alerta:** Clique na lixeira no navegador para reverter a imagem e parar a vibração.
